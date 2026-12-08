@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeQuest 程式探險營｜青少年零基礎互動學習</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Noto Sans TC, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            space: { 950: '#070b14', 900: '#0d1425', 800: '#152038', 700: '#1e2d4a' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(6, 182, 212, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(99, 102, 241, 0.15) 0%, transparent 45%),
+        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.09) 0%, transparent 45%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0d1425; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop { animation: popIn 0.28s ease-out forwards; }
+    @keyframes pulseCyan {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45); }
+      50% { box-shadow: 0 0 18px 6px rgba(34, 211, 238, 0.55); }
+    }
+    .pulse-cyan { animation: pulseCyan 1.2s ease-in-out infinite; }
+    .code-area { tab-size: 2; line-height: 1.65; }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- 頂部遊戲化導覽列 -->
+  <header class="sticky top-0 z-40 bg-space-900/90 backdrop-blur-md border-b border-slate-800/90">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌與稱號 -->
+      <button onclick="navigateTo('map')" class="flex items-center gap-3 text-left group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center text-xl shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition">
+          🚀
+        </div>
+        <div>
+          <div class="font-black text-base sm:text-lg tracking-tight text-white flex items-center gap-1.5">
+            CodeQuest <span class="text-cyan-400">程式探險營</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span id="nav-title" class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-bold">數位見習生</span>
+            <span class="text-slate-400 hidden md:inline">每天 5–10 分鐘微學習</span>
+          </div>
+        </div>
+      </button>
+
+      <!-- XP 進度條、今日計時與連續天數 -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="flex items-center gap-2 bg-space-800 border border-slate-700/80 rounded-xl px-3 py-1.5">
+          <span class="text-xs font-black text-amber-400" id="nav-level">Lv.1</span>
+          <div class="w-20 sm:w-28 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+            <div id="nav-xp-bar" class="h-full bg-gradient-to-r from-amber-400 via-cyan-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <span class="text-xs font-mono font-bold text-slate-200" id="nav-xp-text">0 XP</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-space-800 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-mono text-cyan-300" title="今日已學習時間">
+          <span>⏱️</span>
+          <span id="nav-timer">00:00</span>
+        </div>
+
+        <div class="flex items-center gap-1 bg-space-800 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-bold text-orange-400" title="連續學習天數">
+          <span>🔥</span>
+          <span id="nav-streak">1 天</span>
+        </div>
+      </div>
+
+      <!-- 導覽操作按鈕 -->
+      <div class="flex items-center gap-2">
+        <button onclick="navigateTo('map')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-slate-200 transition">
+          🗺️ 課程地圖
+        </button>
+        <button onclick="openResetModal()" class="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs sm:text-sm font-bold text-rose-300 transition">
+          🔄 重置進度
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main id="app-root" class="max-w-6xl mx-auto px-4 py-6 sm:py-8 pb-20"></main>
+
+  <!-- Toast 通知容器 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 通用 Modal 彈窗（取代 alert/confirm） -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-space-800 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-pop max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-lg font-black text-white"></h3>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-slate-700/70 hover:bg-slate-600 text-slate-200 flex items-center justify-center transition">✕</button>
+      </div>
+      <div id="modal-body" class="text-slate-300 text-sm leading-relaxed"></div>
+      <div id="modal-footer" class="mt-6 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       一、模組化課程資料庫 (COURSE_DATA)
+       -------------------------------------------------------------------------
+       所有課程單元、微課、測驗題目與實作測資皆集中於此物件中。
+       日後若要擴充新單元（例如陣列、函式、DOM 互動），只需在 units 陣列中
+       新增對應物件即可，無須修改下方核心渲染與沙盒引擎。
+       ========================================================================= */
+    const COURSE_DATA = {
+      // 稱號等級表（依累計 XP 自動晉升）
+      titles: [
+        { minXp: 0, name: '數位見習生' },
+        { minXp: 100, name: '邏輯學徒' },
+        { minXp: 250, name: '程式探險家' },
+        { minXp: 420, name: '代碼法師' }
+      ],
+
+      // 單元 0：數位探險裝備檢核（6 題互動式資訊基礎檢測）
+      quiz: {
+        passRate: 0.7, // 達 70%（6 題對 5 題以上）推薦直衝單元 1，否則引導至單元 0.5
+        questions: [
+          {
+            id: 'q1', category: 'hardware', type: 'match',
+            title: '1. 硬體三巨頭配對',
+            prompt: '電腦裡有三位最重要的夥伴，請先點選左邊的硬體，再點選右邊對應的生活角色：',
+            pairs: [
+              { id: 'cpu', left: '🧠 CPU（中央處理器）', right: '大腦：負責思考與高速運算' },
+              { id: 'ram', left: '📋 RAM（記憶體）', right: '書桌桌面：暫時攤開正在使用的資料' },
+              { id: 'ssd', left: '📚 SSD（固態硬碟）', right: '大書櫃：關機後也能永久保存檔案' }
+            ],
+            okMsg: '太準了！CPU 是大腦、RAM 是書桌、SSD 是書櫃，這是理解電腦運作的黃金比喻。',
+            noMsg: '記住口訣：CPU 負責算（大腦）、RAM 負責暫存（書桌）、SSD 負責永久存檔（書櫃）喔！'
+          },
+          {
+            id: 'q2', category: 'osFiles', type: 'multi',
+            title: '2. 找出作業系統大管家',
+            prompt: '下面五張卡片中，請選出「全部」屬於【作業系統（OS）】的項目（可複選）：',
+            options: [
+              { id: 'win', label: '🪟 Windows', desc: '常見於個人電腦' },
+              { id: 'ios', label: '📱 iOS', desc: '常見於 iPhone / iPad' },
+              { id: 'chrome', label: '🌐 Chrome 瀏覽器', desc: '用來上網查資料' },
+              { id: 'line', label: '💬 LINE', desc: '跟朋友傳訊息' },
+              { id: 'mc', label: '⛏️ Minecraft', desc: '方塊冒險遊戲' }
+            ],
+            answers: ['win', 'ios'],
+            okMsg: '完全正確！Windows 和 iOS 是管理整台裝置的大管家（作業系統），其他三個都是應用程式（App）。',
+            noMsg: '提示：Windows 與 iOS 才是作業系統！Chrome、LINE、Minecraft 都是跑在作業系統上的應用程式喔。'
+          },
+          {
+            id: 'q3', category: 'osFiles', type: 'match',
+            title: '3. 檔案副檔名大分類',
+            prompt: '電腦靠檔名尾巴的「副檔名」分辨檔案類型，請將左右兩邊正確配對：',
+            pairs: [
+              { id: 'jpg', left: '🖼️ photo.jpg', right: '圖片檔案' },
+              { id: 'mp3', left: '🎵 bgm.mp3', right: '音樂檔案' },
+              { id: 'pdf', left: '📄 report.pdf', right: '文件檔案' },
+              { id: 'txt', left: '📝 note.txt', right: '純文字檔案' }
+            ],
+            okMsg: '眼力一流！看懂副檔名就能一眼辨識檔案用途。',
+            noMsg: '別灰心！.jpg 是圖片、.mp3 是音樂、.pdf 是文件、.txt 是純文字檔。'
+          },
+          {
+            id: 'q4', category: 'hardware', type: 'single',
+            title: '4. 停電危機情境題',
+            prompt: '小宇寫報告寫到一半，還沒按下「存檔」就突然停電關機了！請問剛才打好的內容原本是暫存在哪裡？',
+            options: [
+              { id: 'ram', label: '📋 RAM（記憶體）', desc: '就像書桌桌面，斷電資料就會清空' },
+              { id: 'ssd', label: '📚 SSD（硬碟）', desc: '就像大書櫃，斷電資料依然安全' }
+            ],
+            answer: 'ram',
+            okMsg: '答對了！沒存檔的資料都在 RAM 裡，停電就會消失，所以隨時按 Ctrl+S 存進硬碟超重要！',
+            noMsg: '還沒按存檔前，資料都暫放在 RAM（書桌）裡，斷電就會清空，存檔後才會安全寫入硬碟喔！'
+          },
+          {
+            id: 'q5', category: 'logic', type: 'order',
+            title: '5. 機器人邏輯排序',
+            prompt: '寫程式就像指揮機器人！請依正確順序點擊下方步驟，教機器人泡一杯熱可可：',
+            items: [
+              { id: 's1', text: '拿出一個乾淨的馬克杯' },
+              { id: 's2', text: '倒入一包可可粉' },
+              { id: 's3', text: '倒入熱水並攪拌均勻' },
+              { id: 's4', text: '端給探險家享用熱可可' }
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+            okMsg: '邏輯滿分！程式也是「由上而下、一步一步」照順序執行的！',
+            noMsg: '順序稍微亂掉囉～要先拿杯子 → 倒粉 → 加熱水攪拌 → 最後才能端出來享用！'
+          },
+          {
+            id: 'q6', category: 'logic', type: 'single',
+            title: '6. 電腦最底層的語言',
+            prompt: '電腦內部的電子電路最底層其實只懂哪種訊號？而我們為什麼要學程式語言？',
+            options: [
+              { id: 'a', label: '⚡ 只懂 0 與 1，程式語言就是人類與電腦之間的翻譯官', desc: '讓我們用接近英文的指令指揮電腦' },
+              { id: 'b', label: '🗣️ 電腦天生聽得懂所有中文與英文', desc: '不需要任何翻譯' },
+              { id: 'c', label: '🎨 電腦只看得懂圖片和表情符號', desc: '靠圖案執行運算' }
+            ],
+            answer: 'a',
+            okMsg: '沒錯！電腦底層只有 0（關）和 1（開），程式語言就是幫我們跟電腦溝通的超級翻譯官！',
+            noMsg: '電腦底層其實只懂 0 與 1（通電與斷電），而 JavaScript 等程式語言就是我們的翻譯官喔！'
+          }
+        ]
+      },
+
+      // 所有課程單元（暖身篇 0.5 ＋ 程式核心單元 1~5）
+      units: [
+        {
+          id: 'unit0_5', code: '單元 0.5', title: '電腦運作的秘密', badge: '資訊基礎暖身篇',
+          icon: '🔧', duration: '約 8 分鐘',
+          desc: '透過互動模擬器輕鬆搞懂硬體、作業系統與二進位 0 和 1，打好地基再寫程式！',
+          lessons: [
+            {
+              id: 'l_0_5_1', title: '0.5-1 硬體三巨頭互動模擬器', duration: '3 分鐘', xp: 30,
+              type: 'concept', widget: 'hw_sim',
+              story: '點擊下方模擬器按鈕，親自觀察「開啟遊戲/分頁（佔用 RAM 書桌）」、「CPU 高速運算」與「按下存檔（寫入 SSD 書櫃）」之間的互動！',
+              miniQuiz: {
+                q: '當你同時開了 20 個瀏覽器分頁和大型遊戲，電腦變卡頓通常是哪個零件的空間快滿了？',
+                options: [
+                  { id: 'a', text: 'RAM（記憶體書桌被塞滿了）' },
+                  { id: 'b', text: '滑鼠滾輪' },
+                  { id: 'c', text: '電腦螢幕邊框' }
+                ],
+                answer: 'a',
+                explain: '沒錯！RAM 就像書桌，同時攤開太多東西就會塞車，關掉不用的分頁就能釋放空間！'
+              }
+            },
+            {
+              id: 'l_0_5_2', title: '0.5-2 作業系統與 App 的分工', duration: '2 分鐘', xp: 30,
+              type: 'concept', widget: 'os_sim',
+              story: '把電腦想像成一間人氣餐廳：**作業系統（OS）**是統籌全場的「餐廳經理」，而**應用程式（App）**則是各司其職的「廚師與服務生」。點擊下方角色卡看看他們怎麼合作！',
+              miniQuiz: {
+                q: '當你一邊用 Spotify 聽音樂、一邊開瀏覽器查資料，是誰負責協調它們不打架？',
+                options: [
+                  { id: 'a', text: '作業系統（餐廳經理）' },
+                  { id: 'b', text: '音樂檔案本身' },
+                  { id: 'c', text: '鍵盤上的空白鍵' }
+                ],
+                answer: 'a',
+                explain: '答對了！作業系統負責分配 CPU 與 RAM 資源，讓多個 App 可以和平共存。'
+              }
+            },
+            {
+              id: 'l_0_5_3', title: '0.5-3 0 與 1 的秘密：二進位燈泡', duration: '3 分鐘', xp: 40,
+              type: 'concept', widget: 'binary_sim',
+              story: '電腦底層只有「關（0）」和「開（1）」。下方有 4 顆分別代表 **8、4、2、1** 的神奇燈泡，試著點亮它們拼出目標數字 **13** 吧！',
+              miniQuiz: {
+                q: '要拼出數字 10（8 + 2），這 4 顆燈泡（8, 4, 2, 1）的二進位狀態應該是什麼？',
+                options: [
+                  { id: 'a', text: '1010（8 亮、4 暗、2 亮、1 暗）' },
+                  { id: 'b', text: '1100（8 亮、4 亮、2 暗、1 暗）' },
+                  { id: 'c', text: '0101（8 暗、4 亮、2 暗、1 亮）' }
+                ],
+                answer: 'a',
+                explain: '太厲害了！8 + 2 = 10，所以是 1010。有了程式語言，我們就不用自己拼 0 和 1 囉！'
+              }
+            }
+          ]
+        },
+        {
+          id: 'unit1', code: '單元 1', title: '跟電腦說哈囉', badge: '輸出與執行順序',
+          icon: '💬', duration: '約 6 分鐘',
+          desc: '寫下人生第一行 JavaScript 程式碼，體驗讓電腦聽你指揮的成就感！',
+          lessons: [
+            {
+              id: 'l_1_1', title: '1.1 互動填空：第一句問候', duration: '3 分鐘', xp: 40,
+              type: 'fill_blank', stageBadge: '階段二：互動填空',
+              story: '在 JavaScript 中，`console.log("文字")` 可以讓電腦在終端機印出訊息。記得文字要包在雙引號 `" "` 裡面喔！',
+              goal: '請在下方空格填入 `console.log` 與 `Hello CodeQuest`，按下執行在右側終端機看到輸出！',
+              parts: [
+                { t: 'text', v: '// 讓電腦向你打招呼\n' },
+                { t: 'input', id: 'b1', ph: '輸入指令', w: 'w-28', ans: 'console.log' },
+                { t: 'text', v: '("' },
+                { t: 'input', id: 'b2', ph: '輸入問候語', w: 'w-36', ans: 'Hello CodeQuest' },
+                { t: 'text', v: '");' }
+              ],
+              expected: ['Hello CodeQuest'],
+              hints: [
+                '第一個空格是負責印出訊息的指令，共有 11 個字元，中間有一個點。',
+                '第一格填 console.log，第二格填入題目指定的英文問候語。',
+                '解答：第一格 console.log ｜ 第二格 Hello CodeQuest'
+              ]
+            },
+            {
+              id: 'l_1_2', title: '1.2 程式碼拼圖：探險者自我介紹', duration: '3 分鐘', xp: 45,
+              type: 'parsons', stageBadge: '階段一：程式碼拼圖 (Parsons)',
+              story: '電腦會**由上而下**一行一行執行程式碼。如果順序排反了，自我介紹就會變得很奇怪！',
+              goal: '請點擊下方打散的程式碼積木，按照正確順序排好：先打招呼 → 說出名字 → 宣布出發！',
+              blocks: [
+                { id: 'p1', code: 'console.log("大家好！");' },
+                { id: 'p2', code: 'console.log("我是程式探險家！");' },
+                { id: 'p3', code: 'console.log("準備出發冒險囉！");' }
+              ],
+              correctOrder: ['p1', 'p2', 'p3'],
+              hints: [
+                '先打招呼（大家好），再介紹自己是誰，最後宣布出發。',
+                '順序：大家好 → 我是程式探險家 → 準備出發冒險囉！',
+                '依序點擊：p1 → p2 → p3'
+              ]
+            }
+          ]
+        },
+        {
+          id: 'unit2', code: '單元 2', title: '裝資料的魔法盒', badge: '變數 let 與運算',
+          icon: '📦', duration: '約 8 分鐘',
+          desc: '學會用變數儲存數值並進行加減運算，讓程式幫你算攻擊力與零用錢！',
+          lessons: [
+            {
+              id: 'l_2_1', title: '2.1 魔法變數盒與變數宣告', duration: '4 分鐘', xp: 50,
+              type: 'fill_blank', widget: 'var_box', stageBadge: '視覺化互動 ＋ 填空',
+              story: '「變數」就像貼了標籤的魔法箱子！用 `let` 就能建立箱子，例如 `let coin = 100;`。先玩玩下方的魔法箱子，再完成程式碼填空吧！',
+              goal: '宣告一個名為 `coin` 的變數並放入 `100`，再印出 `coin` 的數值。',
+              parts: [
+                { t: 'text', v: '// 宣告一個裝著 100 枚金幣的魔法盒\n' },
+                { t: 'input', id: 'v1', ph: '關鍵字', w: 'w-16', ans: 'let' },
+                { t: 'text', v: ' coin = ' },
+                { t: 'input', id: 'v2', ph: '數字', w: 'w-20', ans: '100' },
+                { t: 'text', v: ';\nconsole.log(coin);' }
+              ],
+              expected: ['100'],
+              hints: [
+                '在 JavaScript 中，宣告可變動變數的 3 個英文字母關鍵字是 let。',
+                '第一格填 let，第二格填數字 100（數字不需要加雙引號喔）。',
+                '解答：第一格 let ｜ 第二格 100'
+              ]
+            },
+            {
+              id: 'l_2_2', title: '2.2 互動計算實戰：零用錢餘額', duration: '4 分鐘', xp: 60,
+              type: 'sandbox', stageBadge: '階段四：沙盒實戰',
+              story: '變數不只可以存資料，還能直接做加減乘除！例如 `let left = money - cost;`。',
+              goal: '小明有零用錢 `money = 200`，買了一杯珍奶花掉 `cost = 65`。請算出剩下的零用錢存入 `left`，並用 `console.log(left)` 印出 `135`。',
+              starterCode: `let money = 200;\nlet cost = 65;\n// 請宣告變數 left 計算 money 減去 cost，並印出 left\n`,
+              solutionCode: `let money = 200;\nlet cost = 65;\nlet left = money - cost;\nconsole.log(left);`,
+              tests: [
+                { name: '正確計算並印出餘額 135', setup: '', expected: ['135'] }
+              ],
+              hints: [
+                '使用減號 - 來計算：let left = money - cost;',
+                '計算完後，記得用 console.log(left); 把結果印在終端機上！',
+                '可點擊下方「套用參考解答」查看完整程式碼。'
+              ]
+            }
+          ]
+        },
+        {
+          id: 'unit3', code: '單元 3', title: '讓電腦學會做決定', badge: '條件判斷 if / else',
+          icon: '⚖️', duration: '約 8 分鐘',
+          desc: '教電腦看情況分岔執行！並化身除錯師找出隱藏的邏輯 Bug。',
+          lessons: [
+            {
+              id: 'l_3_1', title: '3.1 互動決策模擬器：體力值判斷', duration: '3 分鐘', xp: 45,
+              type: 'concept', widget: 'if_sim',
+              story: '`if (條件) { ... } else { ... }` 就像岔路口。拖動下方的「勇者體力值」滑桿，觀察程式如何自動決定走哪一條路！',
+              miniQuiz: {
+                q: '在上面的程式碼中，如果勇者的體力值剛好是 50（條件為 hp >= 50），電腦會印出什麼？',
+                options: [
+                  { id: 'a', text: '體力充沛，繼續冒險！' },
+                  { id: 'b', text: '體力不足，快喝藥水！' },
+                  { id: 'c', text: '兩句都會印出來' }
+                ],
+                answer: 'a',
+                explain: '答對了！因為 >= 代表「大於或等於」，50 >= 50 成立，所以走 if 的路線！'
+              }
+            },
+            {
+              id: 'l_3_2', title: '3.2 小小除錯師：遊樂園票價 Bug', duration: '5 分鐘', xp: 70,
+              type: 'sandbox', stageBadge: '階段三：小小除錯師 (Bug Hunter)',
+              story: '遊樂園的自動售票機出 Bug 了！規則是：**12 歲（含）以下買「兒童票」，超過 12 歲買「全票」**。但原本的程式碼把小於等於寫反了，而且印出的字也怪怪的！',
+              goal: '系統會自動傳入變數 `age`。請修復下方的程式碼：\n• 若 `age <= 12` 印出 `"兒童票"`\n• 否則印出 `"全票"`',
+              starterCode: `// 系統會自動提供變數 age，請找出並修復下面這段的邏輯 Bug！\nif (age > 12) {\n  console.log("兒童票");\n} else {\n  console.log("全票");\n}`,
+              solutionCode: `if (age <= 12) {\n  console.log("兒童票");\n} else {\n  console.log("全票");\n}`,
+              tests: [
+                { name: '測試 1：age = 10（應印出 兒童票）', setup: 'let age = 10;', expected: ['兒童票'] },
+                { name: '測試 2：age = 12（剛好 12 歲，應印出 兒童票）', setup: 'let age = 12;', expected: ['兒童票'] },
+                { name: '測試 3：age = 15（超過 12 歲，應印出 全票）', setup: 'let age = 15;', expected: ['全票'] }
+              ],
+              hints: [
+                '仔細看第 2 行的條件：原本寫 age > 12 卻印出兒童票，方向完全相反了！',
+                '把條件改成 if (age <= 12) 就能包含 12 歲以下囉！',
+                '可點擊「套用參考解答」確認修改結果。'
+              ]
+            }
+          ]
+        },
+        {
+          id: 'unit4', code: '單元 4', title: '告別重複的苦差事', badge: '迴圈 for 魔法',
+          icon: '🔁', duration: '約 9 分鐘',
+          desc: '用 3 行程式碼讓電腦自動重複執行任務，再也不用手動複製貼上！',
+          lessons: [
+            {
+              id: 'l_4_1', title: '4.1 迴圈步進視覺化：單步觀察', duration: '4 分鐘', xp: 50,
+              type: 'concept', widget: 'loop_sim',
+              story: '`for (let i = 1; i <= 5; i++)` 會讓計數器 `i` 從 1 開始，每次加 1，直到超過 5 才停止。按下「單步執行」親眼看看每一輪的變化！',
+              miniQuiz: {
+                q: '在 for (let i = 1; i <= 5; i++) 中，迴圈總共會執行幾次？',
+                options: [
+                  { id: 'a', text: '5 次（i 分別是 1, 2, 3, 4, 5）' },
+                  { id: 'b', text: '4 次（i 分別是 1, 2, 3, 4）' },
+                  { id: 'c', text: '6 次' }
+                ],
+                answer: 'a',
+                explain: '完全正確！從 1 數到 5（包含 5）總共會執行 5 次！'
+              }
+            },
+            {
+              id: 'l_4_2', title: '4.2 沙盒實戰：施放 5 次火球咒語', duration: '5 分鐘', xp: 75,
+              type: 'sandbox', stageBadge: '階段四：沙盒實戰',
+              story: '現在換你親自寫出 `for` 迴圈！善用變數 `i` 就能印出連續編號。',
+              goal: '請寫一個 `for` 迴圈，讓 `i` 從 `1` 跑到 `5`，並依序在終端機印出 `1`、`2`、`3`、`4`、`5`。',
+              starterCode: `// 請用 for 迴圈依序印出 1 到 5\nfor (let i = 1; i <= 5; i++) {\n  // 在這裡印出 i\n  \n}`,
+              solutionCode: `for (let i = 1; i <= 5; i++) {\n  console.log(i);\n}`,
+              tests: [
+                { name: '依序印出 1, 2, 3, 4, 5', setup: '', expected: ['1', '2', '3', '4', '5'] }
+              ],
+              hints: [
+                '只要在大括號 { } 裡面印出計數器變數 i 即可。',
+                '寫法：console.log(i);',
+                '可點擊「套用參考解答」查看完整寫法。'
+              ]
+            }
+          ]
+        },
+        {
+          id: 'unit5', code: '單元 5', title: '獨立實戰小專案', badge: '綜合挑戰',
+          icon: '🏆', duration: '約 8 分鐘',
+          desc: '綜合運用變數、for 迴圈與 if / else，獨立寫出你的第一個完整程式！',
+          lessons: [
+            {
+              id: 'l_5_1', title: '5.1 綜合挑戰：每週存錢目標計算器', duration: '8 分鐘', xp: 120,
+              type: 'sandbox', isFinal: true, stageBadge: '階段四：完整沙盒 ＋ 自動批改',
+              story: '恭喜來到終極挑戰！你想存錢買一台夢幻主機。\n系統測試時會自動傳入兩個變數：\n• `dailySave`：你每天存下的金額\n• `goal`：這週（7 天）想達成的目標金額',
+              goal: '請獨立完成以下程式：\n1. 宣告 `let total = 0;`\n2. 用 `for` 迴圈跑 **7 天**，每天把 `dailySave` 加進 `total`\n3. 先用 `console.log(total)` 印出 7 天總存款\n4. 再用 `if / else` 判斷：若 `total >= goal` 印出 `"達標成功"`，否則印出 `"繼續加油"`',
+              starterCode: `// 系統會自動傳入 dailySave（每日存款）與 goal（目標金額）\nlet total = 0;\n\n// 1. 用 for 迴圈累加 7 天的存款\n\n\n// 2. 印出總存款 total\n\n\n// 3. 判斷 total >= goal，印出 "達標成功" 或 "繼續加油"\n`,
+              solutionCode: `let total = 0;\nfor (let i = 1; i <= 7; i++) {\n  total = total + dailySave;\n}\nconsole.log(total);\nif (total >= goal) {\n  console.log("達標成功");\n} else {\n  console.log("繼續加油");\n}`,
+              tests: [
+                { name: '測試 1：每天存 50 元，目標 300（總計 350 → 達標成功）', setup: 'let dailySave = 50; let goal = 300;', expected: ['350', '達標成功'] },
+                { name: '測試 2：每天存 30 元，目標 210（總計 210 → 達標成功）', setup: 'let dailySave = 30; let goal = 210;', expected: ['210', '達標成功'] },
+                { name: '測試 3：每天存 20 元，目標 200（總計 140 → 繼續加油）', setup: 'let dailySave = 20; let goal = 200;', expected: ['140', '繼續加油'] }
+              ],
+              hints: [
+                '迴圈跑 7 天：for (let i = 1; i <= 7; i++) { total = total + dailySave; }',
+                '迴圈結束後先 console.log(total); 再寫 if (total >= goal) { ... } else { ... }',
+                '可點擊下方「套用參考解答」查看完整實作！'
+              ]
+            }
+          ]
+        }
+      ],
+
+      // 未來可擴充單元預告
+      upcoming: [
+        { icon: '🎒', title: '陣列清單（Array）', desc: '學會用陣列整理勇者背包裡的多項道具，自由新增與搜尋！' },
+        { icon: '⚡', title: '函式工具箱（Function）', desc: '把常用程式碼打包成專屬技能，一行指令重複施放！' },
+        { icon: '✨', title: '網頁互動魔法（DOM）', desc: '用 JavaScript 控制網頁按鈕與動畫，做出真正的小遊戲！' }
+      ]
+    };
+
+    /* =========================================================================
+       二、狀態管理、計時器與 localStorage 持久化
+       ========================================================================= */
+    const STORAGE_KEY = 'codequest_teen_v2';
+    const todayStr = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    };
+
+    function defaultState() {
+      return {
+        xp: 0,
+        streak: 1,
+        lastDate: todayStr(),
+        todaySeconds: 0,
+        quizDone: false,
+        quizScore: 0,
+        quizBreakdown: { hardware: 0, osFiles: 0, logic: 0 },
+        recommendedStart: null, // 'unit0_5' | 'unit1'
+        completed: [],
+        savedCode: {}
+      };
+    }
+
+    let state = loadState();
+    let currentView = state.quizDone ? 'map' : 'welcome';
+    let currentLessonId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const st = { ...defaultState(), ...JSON.parse(raw) };
+        const t = todayStr();
+        if (st.lastDate !== t) {
+          st.streak = (st.streak || 1) + 1;
+          st.todaySeconds = 0;
+          st.lastDate = t;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+        }
+        return st;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      updateHeader();
+    }
+
+    function getTitleByXp(xp) {
+      let current = COURSE_DATA.titles[0].name;
+      for (const t of COURSE_DATA.titles) {
+        if (xp >= t.minXp) current = t.name;
+      }
+      return current;
+    }
+
+    function updateHeader() {
+      const lvl = Math.floor(state.xp / 100) + 1;
+      const pct = state.xp % 100;
+      document.getElementById('nav-title').textContent = getTitleByXp(state.xp);
+      document.getElementById('nav-level').textContent = `Lv.${lvl}`;
+      document.getElementById('nav-xp-bar').style.width = `${pct}%`;
+      document.getElementById('nav-xp-text').textContent = `${state.xp} XP`;
+      document.getElementById('nav-streak').textContent = `${state.streak} 天`;
+      const m = String(Math.floor(state.todaySeconds / 60)).padStart(2, '0');
+      const s = String(state.todaySeconds % 60).padStart(2, '0');
+      document.getElementById('nav-timer').textContent = `${m}:${s}`;
+    }
+
+    // 今日學習計時器（每秒更新）
+    setInterval(() => {
+      state.todaySeconds += 1;
+      if (state.todaySeconds % 10 === 0) saveState();
+      else updateHeader();
+    }, 1000);
+
+    function completeLesson(lessonId, xp) {
+      if (!state.completed.includes(lessonId)) {
+        state.completed.push(lessonId);
+        state.xp += xp;
+        saveState();
+        showToast(`🎉 通關成功！獲得 +${xp} XP`, 'success');
+      }
+    }
+
+    /* =========================================================================
+       三、通用 UI 工具（Toast / Modal / 錯誤翻譯）
+       ========================================================================= */
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const styles = {
+        success: 'bg-emerald-500/95 border-emerald-300 text-white',
+        error: 'bg-rose-500/95 border-rose-300 text-white',
+        info: 'bg-cyan-600/95 border-cyan-300 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border shadow-xl text-sm font-bold animate-pop ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 2500);
+    }
+
+    function openModal(title, bodyHtml, footerHtml = '') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-footer').innerHTML = footerHtml;
+      const ov = document.getElementById('modal-overlay');
+      ov.classList.remove('hidden'); ov.classList.add('flex');
+    }
+
+    function closeModal() {
+      const ov = document.getElementById('modal-overlay');
+      ov.classList.add('hidden'); ov.classList.remove('flex');
+    }
+
+    function openResetModal() {
+      openModal(
+        '🔄 重置所有學習進度',
+        '<p>確定要清除目前的 XP、稱號、起始檢測分流與所有關卡紀錄，重新開始探險嗎？</p>',
+        `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold text-white">取消</button>
+         <button onclick="doReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-bold text-white">確定重置</button>`
+      );
+    }
+
+    function doReset() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      closeModal();
+      showToast('已重置進度，歡迎重新出發！', 'info');
+      navigateTo('welcome');
+    }
+
+    // 友善中文錯誤翻譯機
+    function translateJsError(err) {
+      const msg = String(err.message || err);
+      if (msg.includes('is not defined')) {
+        const name = msg.split(' ')[0];
+        return `找不到「${name}」這個名稱！請檢查是不是拼錯字（英文大小寫要完全一樣），或忘記用 let 宣告變數喔。`;
+      }
+      if (msg.includes('Unexpected token') || msg.includes('missing )') || msg.includes('Unexpected end')) {
+        return '語法結構少了一個符號！請檢查看看小括號 ( )、大括號 { } 或引號 " " 是不是沒有成對關閉。';
+      }
+      if (msg.includes('Invalid or unexpected token')) {
+        return '偵測到無法辨識的符號！請確認引號與括號都是使用「半形英文符號」，不是中文全形符號喔。';
+      }
+      if (msg.includes('is not a function')) {
+        return '你呼叫的指令名稱可能拼錯了（例如 console.log 寫成 console.lg），請再檢查一下！';
+      }
+      return '程式執行時遇到一點小狀況，請檢查拼字、括號與雙引號是否完整喔！';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    /* =========================================================================
+       四、路由與主畫面渲染
+       ========================================================================= */
+    function navigateTo(view, param = null) {
+      currentView = view;
+      if (view === 'lesson') {
+        currentLessonId = param;
+        resetLessonLocal(param);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    function render() {
+      updateHeader();
+      const root = document.getElementById('app-root');
+      if (currentView === 'welcome') renderWelcome(root);
+      else if (currentView === 'quiz') renderQuiz(root);
+      else if (currentView === 'quiz_result') renderQuizResult(root);
+      else if (currentView === 'map') renderMap(root);
+      else if (currentView === 'lesson') renderLesson(root, currentLessonId);
+    }
+
+    /* --- 歡迎頁 --- */
+    function renderWelcome(root) {
+      root.innerHTML = `
+        <div class="max-w-3xl mx-auto text-center py-8 sm:py-14 animate-pop">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs sm:text-sm font-bold mb-6">
+            <span>🎮</span> 青少年零基礎程式互動學習營
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black text-white leading-tight mb-5">
+            每天 <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">5–10 分鐘</span>，<br/>從 0 寫出你的第一段程式！
+          </h1>
+          <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
+            沒碰過程式、對電腦硬體和作業系統不熟都沒關係！<br/>
+            出發前先花 3 分鐘完成<strong>「單元 0：數位探險裝備檢核」</strong>，我們會幫你量身安排最適合的起點。
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10 text-left">
+            <div class="p-4 rounded-2xl bg-space-800/80 border border-slate-700/80">
+              <div class="text-2xl mb-2">🧭</div>
+              <div class="font-bold text-white mb-1">趣味檢測與分流</div>
+              <div class="text-xs text-slate-400">依答對率智慧引導至「暖身篇 0.5」或直衝「單元 1」寫程式。</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-space-800/80 border border-slate-700/80">
+              <div class="text-2xl mb-2">🧩</div>
+              <div class="font-bold text-white mb-1">四階段鷹架實作</div>
+              <div class="text-xs text-slate-400">從填空、程式碼拼圖、除錯師到沙盒編輯器，循序漸進不卡關。</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-space-800/80 border border-slate-700/80">
+              <div class="text-2xl mb-2">⚡</div>
+              <div class="font-bold text-white mb-1">友善中文批改</div>
+              <div class="text-xs text-slate-400">內建即時終端機、白話中文除錯提示與三段式溫柔指引。</div>
+            </div>
+          </div>
+          <button onclick="startQuiz()" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-black text-lg shadow-xl shadow-cyan-500/25 hover:scale-105 transition">
+            🚀 開始「數位探險裝備檢核」
+          </button>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       五、單元 0：數位探險裝備檢核（6 題互動測驗）
+       ========================================================================= */
+    let qz = {};
+    function startQuiz() {
+      qz = { idx: 0, score: 0, breakdown: { hardware: 0, osFiles: 0, logic: 0 }, answered: false, lastOk: false, single: null, multi: [], matchLeft: null, matched: {}, order: [] };
+      navigateTo('quiz');
+    }
+
+    function renderQuiz(root) {
+      const qs = COURSE_DATA.quiz.questions;
+      const q = qs[qz.idx];
+      const pct = Math.round((qz.idx / qs.length) * 100);
+      let body = '';
+
+      if (q.type === 'single') {
+        body = `<div class="grid grid-cols-1 gap-3">
+          ${q.options.map(o => {
+            const sel = qz.single === o.id;
+            let cls = 'bg-space-900 border-slate-700 hover:border-cyan-400';
+            if (qz.answered) {
+              if (o.id === q.answer) cls = 'bg-emerald-500/20 border-emerald-400';
+              else if (sel) cls = 'bg-rose-500/20 border-rose-400';
+            } else if (sel) cls = 'bg-cyan-500/20 border-cyan-400';
+            return `<button ${qz.answered ? 'disabled' : ''} onclick="qz.single='${o.id}'; render();" class="p-4 rounded-xl border-2 text-left transition ${cls}">
+              <div class="font-bold text-white">${o.label}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${o.desc}</div>
+            </button>`;
+          }).join('')}
+        </div>`;
+      } else if (q.type === 'multi') {
+        body = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${q.options.map(o => {
+            const sel = qz.multi.includes(o.id);
+            let cls = 'bg-space-900 border-slate-700 hover:border-cyan-400';
+            if (qz.answered) {
+              if (q.answers.includes(o.id)) cls = 'bg-emerald-500/20 border-emerald-400';
+              else if (sel) cls = 'bg-rose-500/20 border-rose-400';
+            } else if (sel) cls = 'bg-cyan-500/20 border-cyan-400';
+            return `<button ${qz.answered ? 'disabled' : ''} onclick="toggleQuizMulti('${o.id}')" class="p-4 rounded-xl border-2 text-left transition flex items-center justify-between ${cls}">
+              <div><div class="font-bold text-white">${o.label}</div><div class="text-xs text-slate-400">${o.desc}</div></div>
+              <div class="w-6 h-6 rounded-lg border flex items-center justify-center text-xs font-bold ${sel ? 'bg-cyan-500 border-cyan-400 text-white' : 'border-slate-600'}">${sel ? '✓' : ''}</div>
+            </button>`;
+          }).join('')}
+        </div>`;
+      } else if (q.type === 'match') {
+        const rightList = [...q.pairs].reverse();
+        body = `
+          <div class="text-xs text-cyan-300 mb-3">💡 先點選左邊項目，再點選右邊對應角色即可配對。</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-2.5">
+              ${q.pairs.map(p => {
+                const act = qz.matchLeft === p.id;
+                const done = Boolean(qz.matched[p.id]);
+                const cls = act ? 'bg-cyan-500/25 border-cyan-400' : done ? 'bg-indigo-500/20 border-indigo-400' : 'bg-space-900 border-slate-700 hover:border-cyan-400';
+                return `<button ${qz.answered ? 'disabled' : ''} onclick="qz.matchLeft='${p.id}'; render();" class="w-full p-3.5 rounded-xl border-2 text-left text-sm font-bold text-white flex justify-between items-center transition ${cls}">
+                  <span>${p.left}</span>${done ? '<span class="text-[11px] px-2 py-0.5 rounded bg-indigo-500/40 text-indigo-200">已配對</span>' : ''}
+                </button>`;
+              }).join('')}
+            </div>
+            <div class="space-y-2.5">
+              ${rightList.map(p => {
+                const by = Object.keys(qz.matched).find(k => qz.matched[k] === p.id);
+                const leftObj = by ? q.pairs.find(x => x.id === by) : null;
+                const cls = by ? 'bg-indigo-500/20 border-indigo-400' : 'bg-space-900 border-slate-700 hover:border-amber-400';
+                return `<button ${qz.answered ? 'disabled' : ''} onclick="clickQuizMatchRight('${p.id}')" class="w-full p-3.5 rounded-xl border-2 text-left text-sm text-slate-200 transition ${cls}">
+                  <div>${p.right}</div>
+                  ${leftObj ? `<div class="mt-1 text-xs font-bold text-cyan-300">🔗 ${leftObj.left}</div>` : ''}
+                </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      } else if (q.type === 'order') {
+        const avail = q.items.filter(i => !qz.order.includes(i.id));
+        body = `
+          <div class="p-4 rounded-xl bg-space-950/80 border border-slate-700 min-h-[110px] mb-4">
+            <div class="text-xs font-bold text-cyan-400 mb-2">你的指令順序（點擊已選項目可移除）：</div>
+            ${qz.order.length === 0 ? '<div class="text-sm text-slate-500 text-center py-4">請依序點擊下方步驟加入...</div>' : `
+              <div class="space-y-2">
+                ${qz.order.map((id, idx) => {
+                  const it = q.items.find(x => x.id === id);
+                  return `<button ${qz.answered ? 'disabled' : ''} onclick="qz.order=qz.order.filter(x=>x!=='${id}'); render();" class="w-full p-3 rounded-xl bg-indigo-500/20 border border-indigo-400/60 text-left text-sm text-white flex justify-between hover:bg-rose-500/20 transition">
+                    <span><strong class="text-cyan-300 font-mono mr-2">#${idx + 1}</strong>${it.text}</span>
+                    ${!qz.answered ? '<span class="text-xs text-slate-400">移除</span>' : ''}
+                  </button>`;
+                }).join('')}
+              </div>`}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${avail.map(it => `<button ${qz.answered ? 'disabled' : ''} onclick="qz.order.push('${it.id}'); render();" class="p-3 rounded-xl bg-space-900 border border-slate-700 hover:border-cyan-400 text-left text-sm text-slate-200 transition">${it.text}</button>`).join('')}
+          </div>`;
+      }
+
+      root.innerHTML = `
+        <div class="max-w-3xl mx-auto animate-pop">
+          <div class="flex justify-between text-xs font-bold mb-2">
+            <span class="text-cyan-400">單元 0｜數位探險裝備檢核</span>
+            <span class="font-mono text-slate-400">第 ${qz.idx + 1} / ${qs.length} 題</span>
+          </div>
+          <div class="h-2.5 bg-slate-800 rounded-full overflow-hidden mb-6">
+            <div class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all" style="width:${pct}%"></div>
+          </div>
+          <div class="bg-space-800/90 border border-slate-700 rounded-2xl p-6 sm:p-8 shadow-xl">
+            <h2 class="text-xl sm:text-2xl font-black text-white mb-2">${q.title}</h2>
+            <p class="text-sm sm:text-base text-slate-300 mb-6">${q.prompt}</p>
+            ${body}
+            <div class="mt-6">
+              ${qz.answered ? `
+                <div class="p-4 rounded-xl border ${qz.lastOk ? 'bg-emerald-500/15 border-emerald-400/50' : 'bg-amber-500/15 border-amber-400/50'} animate-pop">
+                  <div class="font-black ${qz.lastOk ? 'text-emerald-300' : 'text-amber-300'} mb-1">${qz.lastOk ? '🎉 答對了！裝備加分！' : '💡 差一點點，長知識囉！'}</div>
+                  <p class="text-sm text-slate-200 mb-4">${qz.lastOk ? q.okMsg : q.noMsg}</p>
+                  <button onclick="nextQuizStep()" class="px-5 py-2.5 rounded-xl bg-white text-space-900 font-black text-sm hover:bg-slate-200 transition">
+                    ${qz.idx === qs.length - 1 ? '查看探險能力診斷卡 →' : '下一題 →'}
+                  </button>
+                </div>` : `
+                <button onclick="submitQuizStep()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold shadow-lg transition">
+                  確認送出答案
+                </button>`}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function toggleQuizMulti(id) {
+      qz.multi = qz.multi.includes(id) ? qz.multi.filter(x => x !== id) : [...qz.multi, id];
+      render();
+    }
+    function clickQuizMatchRight(rid) {
+      if (!qz.matchLeft) return showToast('請先點選左邊的項目喔！', 'info');
+      Object.keys(qz.matched).forEach(k => { if (qz.matched[k] === rid) delete qz.matched[k]; });
+      qz.matched[qz.matchLeft] = rid;
+      qz.matchLeft = null;
+      render();
+    }
+    function submitQuizStep() {
+      const q = COURSE_DATA.quiz.questions[qz.idx];
+      let ok = false;
+      if (q.type === 'single') {
+        if (!qz.single) return showToast('請先選擇一個答案！', 'info');
+        ok = qz.single === q.answer;
+      } else if (q.type === 'multi') {
+        if (qz.multi.length === 0) return showToast('請至少選擇一個項目！', 'info');
+        ok = qz.multi.length === q.answers.length && q.answers.every(a => qz.multi.includes(a));
+      } else if (q.type === 'match') {
+        if (Object.keys(qz.matched).length < q.pairs.length) return showToast('請完成所有配對再送出！', 'info');
+        ok = q.pairs.every(p => qz.matched[p.id] === p.id);
+      } else if (q.type === 'order') {
+        if (qz.order.length < q.items.length) return showToast('請把全部步驟排進順序框！', 'info');
+        ok = JSON.stringify(qz.order) === JSON.stringify(q.correctOrder);
+      }
+      qz.answered = true;
+      qz.lastOk = ok;
+      if (ok) { qz.score += 1; qz.breakdown[q.category] = (qz.breakdown[q.category] || 0) + 1; }
+      render();
+    }
+    function nextQuizStep() {
+      const qs = COURSE_DATA.quiz.questions;
+      if (qz.idx < qs.length - 1) {
+        qz.idx += 1; qz.answered = false; qz.single = null; qz.multi = []; qz.matchLeft = null; qz.matched = {}; qz.order = [];
+        render();
+      } else {
+        const rate = qz.score / qs.length;
+        state.quizDone = true;
+        state.quizScore = qz.score;
+        state.quizBreakdown = { ...qz.breakdown };
+        state.recommendedStart = rate >= COURSE_DATA.quiz.passRate ? 'unit1' : 'unit0_5';
+        if (state.xp < 20) state.xp += 20;
+        saveState();
+        navigateTo('quiz_result');
+      }
+    }
+
+    /* --- 診斷結果卡與智慧分流 --- */
+    function renderQuizResult(root) {
+      const total = COURSE_DATA.quiz.questions.length;
+      const passed = state.recommendedStart === 'unit1';
+      const hw = Math.round(((state.quizBreakdown.hardware || 0) / 2) * 100);
+      const os = Math.round(((state.quizBreakdown.osFiles || 0) / 2) * 100);
+      const lg = Math.round(((state.quizBreakdown.logic || 0) / 2) * 100);
+
+      root.innerHTML = `
+        <div class="max-w-2xl mx-auto animate-pop">
+          <div class="bg-space-800 border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
+            <div class="w-20 h-20 mx-auto rounded-2xl border-2 flex items-center justify-center text-4xl mb-4 ${passed ? 'bg-emerald-500/20 border-emerald-400' : 'bg-amber-500/20 border-amber-400'}">
+              ${passed ? '🏅' : '🛠️'}
+            </div>
+            <div class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 ${passed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+              ${passed ? '裝備齊全！達 70% 通關門檻' : '建議先暖身，打好地基最順暢'}
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">探險能力診斷卡（${state.quizScore} / ${total} 題）</h2>
+            <p class="text-sm sm:text-base text-slate-300 mb-6">
+              ${passed
+                ? '太棒了！你的資訊基礎很穩固，推薦直接進入【單元 1：跟電腦說哈囉】開始寫程式！（你仍可隨時免費點選「單元 0.5」複習喔）'
+                : '完全沒問題！每個人都是從零開始的。推薦先花 5 分鐘玩玩【單元 0.5：電腦運作的秘密】，再進入程式課會輕鬆 10 倍喔！'}
+            </p>
+            <div class="space-y-3 text-left bg-space-950/80 border border-slate-700 rounded-2xl p-5 mb-7">
+              ${[
+                { label: '🧠 硬體觀念（CPU / RAM / 硬碟）', pct: hw, color: 'bg-cyan-400', text: 'text-cyan-300' },
+                { label: '🖥️ 系統與檔案（作業系統 / 副檔名）', pct: os, color: 'bg-indigo-400', text: 'text-indigo-300' },
+                { label: '⚡ 邏輯思維（排序 / 0 與 1）', pct: lg, color: 'bg-emerald-400', text: 'text-emerald-300' }
+              ].map(b => `
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1"><span class="${b.text}">${b.label}</span><span class="font-mono text-slate-300">${b.pct}%</span></div>
+                  <div class="h-2.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${b.color} rounded-full" style="width:${b.pct}%"></div></div>
+                </div>`).join('')}
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+              <button onclick="navigateTo('lesson', '${passed ? 'l_1_1' : 'l_0_5_1'}')" class="px-6 py-3.5 rounded-xl bg-gradient-to-r ${passed ? 'from-emerald-500 to-cyan-500' : 'from-amber-500 to-orange-500'} text-white font-black shadow-lg hover:scale-[1.02] transition">
+                ${passed ? '🚀 進入推薦起點：單元 1' : '🔧 進入推薦起點：單元 0.5 暖身篇'}
+              </button>
+              <button onclick="navigateTo('map')" class="px-6 py-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold transition">
+                🗺️ 前往課程地圖
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* =========================================================================
+       六、課程地圖介面
+       ========================================================================= */
+    function renderMap(root) {
+      if (!state.quizDone) return renderWelcome(root);
+      const allLessons = COURSE_DATA.units.flatMap(u => u.lessons);
+      const doneCnt = state.completed.length;
+      const pct = Math.round((doneCnt / allLessons.length) * 100);
+
+      root.innerHTML = `
+        <div class="animate-pop">
+          <div class="bg-gradient-to-r from-space-800 to-indigo-950/70 border border-slate-700 rounded-2xl p-5 sm:p-6 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold text-cyan-400 uppercase tracking-wider">學習路線圖</div>
+              <h1 class="text-2xl font-black text-white mt-0.5">🗺️ CodeQuest 課程地圖</h1>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                ${state.recommendedStart === 'unit0_5'
+                  ? '系統分流推薦：先從【單元 0.5】打好電腦基礎，再循序挑戰單元 1～5！'
+                  : '你已通過基礎檢核！可直接從【單元 1】開始，也隨時歡迎自由點選單元 0.5 複習！'}
+              </p>
+            </div>
+            <div class="w-full sm:w-60 bg-space-950/80 p-3.5 rounded-xl border border-slate-700">
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span class="text-slate-300">總完成進度</span>
+                <span class="text-emerald-400 font-mono">${doneCnt} / ${allLessons.length} (${pct}%)</span>
+              </div>
+              <div class="h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 單元 0 狀態列 -->
+          <div class="mb-6 p-4 rounded-2xl bg-space-800/70 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-xl">🧭</div>
+              <div>
+                <div class="font-bold text-white text-sm">單元 0：數位探險裝備檢核 <span class="text-emerald-400 text-xs ml-1">✅ 已完成（${state.quizScore}/6 題）</span></div>
+                <div class="text-xs text-slate-400">隨時可以重新測驗，檢視自己的資訊基礎能力</div>
+              </div>
+            </div>
+            <button onclick="startQuiz()" class="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white transition">重新檢測</button>
+          </div>
+
+          <!-- 各課程單元卡片 -->
+          <div class="space-y-6">
+            ${COURSE_DATA.units.map(u => {
+              const doneInU = u.lessons.filter(l => state.completed.includes(l.id)).length;
+              const isRec = (u.id === state.recommendedStart);
+              return `
+                <div class="rounded-2xl bg-space-800/85 border ${isRec ? 'border-cyan-400/70 shadow-lg shadow-cyan-500/10' : 'border-slate-700/80'} p-5 sm:p-6">
+                  <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-3">
+                      <div class="w-12 h-12 rounded-2xl bg-space-950 border border-slate-700 flex items-center justify-center text-2xl">${u.icon}</div>
+                      <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-xs font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">${u.code}</span>
+                          <span class="text-xs text-slate-400">${u.badge} · ⏱️ ${u.duration}</span>
+                          ${isRec ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">⭐ 推薦起點</span>' : ''}
+                          ${doneInU === u.lessons.length ? '<span class="text-xs font-bold text-emerald-400">✅ 已通關</span>' : ''}
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-black text-white mt-0.5">${u.title}</h2>
+                      </div>
+                    </div>
+                    <div class="text-xs font-mono text-slate-400">完成 ${doneInU} / ${u.lessons.length}</div>
+                  </div>
+                  <p class="text-sm text-slate-400 mb-4">${u.desc}</p>
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    ${u.lessons.map(l => {
+                      const done = state.completed.includes(l.id);
+                      return `
+                        <button onclick="navigateTo('lesson', '${l.id}')" class="p-4 rounded-xl border text-left transition flex flex-col justify-between ${done ? 'bg-emerald-500/10 border-emerald-500/40 hover:border-emerald-400' : 'bg-space-900/90 border-slate-700 hover:border-cyan-400 hover:-translate-y-0.5'}">
+                          <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">⏱️ ${l.duration}</span>
+                              <span class="text-xs font-mono ${done ? 'text-emerald-400 font-bold' : 'text-amber-400'}">${done ? '✅ 已完成' : `+${l.xp} XP`}</span>
+                            </div>
+                            <div class="font-bold text-white text-sm sm:text-base">${l.title}</div>
+                          </div>
+                          ${l.stageBadge ? `<div class="mt-2.5 text-[11px] text-cyan-300 font-medium">${l.stageBadge}</div>` : ''}
+                        </button>`;
+                    }).join('')}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <!-- 未來可擴充單元預告卡片 -->
+          <div class="mt-10 p-6 rounded-2xl bg-space-900/70 border border-dashed border-slate-700">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-lg font-black text-slate-200">🔮 未來可擴充單元預告</h3>
+                <p class="text-xs text-slate-400">本系統採用模組化 COURSE_DATA 題庫設計，未來可隨時無縫擴充以下進階魔法！</p>
+              </div>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300">COURSE_DATA.units</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              ${COURSE_DATA.upcoming.map(up => `
+                <div class="p-4 rounded-xl bg-space-800/60 border border-slate-700/60">
+                  <div class="text-2xl mb-2">${up.icon}</div>
+                  <div class="font-bold text-slate-200 text-sm mb-1">${up.title}</div>
+                  <div class="text-xs text-slate-400">${up.desc}</div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* =========================================================================
+       七、微課學習引擎（概念模擬器 / 填空 / 拼圖 / 沙盒批改）
+       ========================================================================= */
+    let loc = {};
+    function resetLessonLocal(lessonId) {
+      loc = {
+        hintLvl: 0,
+        miniPicked: null,
+        miniDone: false,
+        parsonsPicked: [],
+        // 互動小工具狀態
+        ramUsed: 20, ssdCount: 2, cpuBusy: false,
+        osRole: 'os',
+        bits: [0, 0, 0, 0],
+        varVal: 100,
+        ifHp: 65,
+        loopStep: 0, loopLogs: []
+      };
+    }
+
+    function findLesson(id) {
+      for (const u of COURSE_DATA.units) {
+        const l = u.lessons.find(x => x.id === id);
+        if (l) return { u, l };
+      }
+      return null;
+    }
+
+    function getNextLessonId(id) {
+      const flat = COURSE_DATA.units.flatMap(u => u.lessons.map(l => l.id));
+      const idx = flat.indexOf(id);
+      return idx >= 0 && idx < flat.length - 1 ? flat[idx + 1] : null;
+    }
+
+    function renderLesson(root, lessonId) {
+      const found = findLesson(lessonId);
+      if (!found) return navigateTo('map');
+      const { u, l } = found;
+      const done = state.completed.includes(l.id);
+      const nextId = getNextLessonId(l.id);
+
+      let widgetHtml = '';
+      if (l.widget === 'hw_sim') widgetHtml = renderHwSim();
+      else if (l.widget === 'os_sim') widgetHtml = renderOsSim();
+      else if (l.widget === 'binary_sim') widgetHtml = renderBinarySim();
+      else if (l.widget === 'var_box') widgetHtml = renderVarBox();
+      else if (l.widget === 'if_sim') widgetHtml = renderIfSim();
+      else if (l.widget === 'loop_sim') widgetHtml = renderLoopSim();
+
+      let mainTaskHtml = '';
+      if (l.type === 'concept') mainTaskHtml = renderMiniQuiz(l);
+      else if (l.type === 'fill_blank') mainTaskHtml = renderFillBlank(l);
+      else if (l.type === 'parsons') mainTaskHtml = renderParsons(l);
+      else if (l.type === 'sandbox') mainTaskHtml = renderSandbox(l);
+
+      root.innerHTML = `
+        <div class="max-w-5xl mx-auto animate-pop">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <button onclick="navigateTo('map')" class="text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition">← 返回課程地圖</button>
+            <div class="flex items-center gap-2">
+              <span class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 font-bold">${u.code} · ⏱️ ${l.duration}</span>
+              <span class="text-xs px-2.5 py-1 rounded-lg ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'} font-mono font-bold">${done ? '✅ 已通關' : `+${l.xp} XP`}</span>
+            </div>
+          </div>
+
+          <!-- 觀念故事區 -->
+          <div class="bg-space-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 mb-6">
+            ${l.stageBadge ? `<div class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 mb-2">${l.stageBadge}</div>` : ''}
+            <h1 class="text-xl sm:text-2xl font-black text-white mb-2">${l.title}</h1>
+            <p class="text-sm sm:text-base text-slate-300 whitespace-pre-line leading-relaxed">${l.story}</p>
+          </div>
+
+          <!-- 專屬視覺互動元件 -->
+          ${widgetHtml ? `<div class="mb-6">${widgetHtml}</div>` : ''}
+
+          <!-- 動手實作／互動測驗區 -->
+          ${mainTaskHtml}
+
+          <!-- 底部下一課導覽 -->
+          <div class="mt-8 flex justify-between items-center pt-5 border-t border-slate-800">
+            <button onclick="navigateTo('map')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-slate-200 transition">🗺️ 課程地圖</button>
+            ${nextId ? `<button onclick="navigateTo('lesson', '${nextId}')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-sm font-black text-white shadow-lg transition">下一微課 →</button>`
+              : `<button onclick="navigateTo('map')" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-sm font-black text-white shadow-lg transition">🏆 完成全部課程！返回地圖</button>`}
+          </div>
+        </div>`;
+
+      // 若為沙盒，綁定 Tab 鍵縮排
+      const ed = document.getElementById('sandbox-editor');
+      if (ed) {
+        ed.addEventListener('keydown', e => {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            const start = ed.selectionStart, end = ed.selectionEnd;
+            ed.value = ed.value.substring(0, start) + '  ' + ed.value.substring(end);
+            ed.selectionStart = ed.selectionEnd = start + 2;
+          }
+        });
+      }
+    }
+
+    /* --- 互動元件 1：硬體三巨頭模擬器 --- */
+    function renderHwSim() {
+      return `
+        <div class="bg-space-800 border border-slate-700 rounded-2xl p-5">
+          <div class="text-sm font-black text-cyan-300 mb-4">🕹️ 硬體三巨頭互動模擬器</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+            <div class="p-4 rounded-xl bg-space-950 border ${loc.cpuBusy ? 'border-cyan-400 pulse-cyan' : 'border-slate-700'}">
+              <div class="font-bold text-white mb-1">🧠 CPU（大腦）</div>
+              <div class="text-xs text-slate-400 mb-2">${loc.cpuBusy ? '⚡ 高速運算中！' : '待機中，隨時準備計算'}</div>
+              <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-cyan-400 transition-all" style="width:${loc.cpuBusy ? 95 : 15}%"></div></div>
+            </div>
+            <div class="p-4 rounded-xl bg-space-950 border border-slate-700">
+              <div class="font-bold text-white mb-1">📋 RAM（書桌桌面）</div>
+              <div class="text-xs text-slate-400 mb-2">目前佔用：${loc.ramUsed}% ${loc.ramUsed >= 85 ? '⚠️ 快滿了！' : ''}</div>
+              <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${loc.ramUsed >= 85 ? 'bg-rose-400' : 'bg-indigo-400'} transition-all" style="width:${loc.ramUsed}%"></div></div>
+            </div>
+            <div class="p-4 rounded-xl bg-space-950 border border-slate-700">
+              <div class="font-bold text-white mb-1">📚 SSD（大書櫃）</div>
+              <div class="text-xs text-slate-400 mb-2">已安全存檔：${loc.ssdCount} 份檔案</div>
+              <div class="text-xs text-emerald-400 font-mono">斷電也不會消失 ✅</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loc.ramUsed=Math.min(100, loc.ramUsed+25); render();" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">➕ 開啟新遊戲／分頁（佔用 RAM）</button>
+            <button onclick="loc.cpuBusy=true; render(); setTimeout(()=>{loc.cpuBusy=false; render();}, 1000);" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white transition">⚡ CPU 高速運算</button>
+            <button onclick="loc.ssdCount+=1; showToast('已安全寫入 SSD 硬碟！','success'); render();" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">💾 按下存檔（存入 SSD）</button>
+            <button onclick="loc.ramUsed=20; render();" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200 transition">🧹 關閉分頁清桌面</button>
+          </div>
+        </div>`;
+    }
+
+    /* --- 互動元件 2：作業系統餐廳圖解 --- */
+    function renderOsSim() {
+      const info = {
+        os: { title: '👔 作業系統（餐廳經理：Windows / macOS / iOS）', desc: '負責接待客人、分配廚房設備（CPU/RAM）給不同廚師，確保整間餐廳井然有序不打架！' },
+        app: { title: '👨‍🍳 應用程式（廚師與服務生：LINE / 瀏覽器 / 遊戲）', desc: '專心做好各自的工作（聊天、上網、玩遊戲），需要硬體資源時會向餐廳經理（OS）申請。' },
+        hw: { title: '🍳 電腦硬體（爐火、鍋具與食材庫：CPU / RAM / SSD）', desc: '最底層的實體工具，沒有經理（作業系統）指揮的話，只是一堆冰冷的零件喔！' }
+      }[loc.osRole];
+      return `
+        <div class="bg-space-800 border border-slate-700 rounded-2xl p-5">
+          <div class="text-sm font-black text-cyan-300 mb-3">🍽️ 點擊角色看看「電腦餐廳」如何分工</div>
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <button onclick="loc.osRole='app'; render();" class="p-3 rounded-xl border text-xs sm:text-sm font-bold transition ${loc.osRole==='app' ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-space-950 border-slate-700 text-slate-300'}">👨‍🍳 應用程式 App</button>
+            <button onclick="loc.osRole='os'; render();" class="p-3 rounded-xl border text-xs sm:text-sm font-bold transition ${loc.osRole==='os' ? 'bg-indigo-500/20 border-indigo-400 text-white' : 'bg-space-950 border-slate-700 text-slate-300'}">👔 作業系統 OS</button>
+            <button onclick="loc.osRole='hw'; render();" class="p-3 rounded-xl border text-xs sm:text-sm font-bold transition ${loc.osRole==='hw' ? 'bg-amber-500/20 border-amber-400 text-white' : 'bg-space-950 border-slate-700 text-slate-300'}">🍳 硬體零件</button>
+          </div>
+          <div class="p-4 rounded-xl bg-space-950 border border-slate-700">
+            <div class="font-bold text-white mb-1">${info.title}</div>
+            <div class="text-sm text-slate-300">${info.desc}</div>
+          </div>
+        </div>`;
+    }
+
+    /* --- 互動元件 3：二進位燈泡玩具 --- */
+    function renderBinarySim() {
+      const weights = [8, 4, 2, 1];
+      const total = loc.bits.reduce((sum, b, i) => sum + (b ? weights[i] : 0), 0);
+      const hit = total === 13;
+      return `
+        <div class="bg-space-800 border border-slate-700 rounded-2xl p-5 text-center">
+          <div class="text-sm font-black text-cyan-300 mb-1">💡 二進位燈泡玩具（目標：拼出數字 13）</div>
+          <div class="text-xs text-slate-400 mb-4">點擊燈泡切換開（1）與關（0）</div>
+          <div class="grid grid-cols-4 gap-3 max-w-md mx-auto mb-4">
+            ${weights.map((w, i) => `
+              <button onclick="loc.bits[${i}] = loc.bits[${i}] ? 0 : 1; render();" class="p-4 rounded-2xl border-2 transition ${loc.bits[i] ? 'bg-amber-400/20 border-amber-400 shadow-lg shadow-amber-400/20' : 'bg-space-950 border-slate-700'}">
+                <div class="text-3xl mb-1">${loc.bits[i] ? '💡' : '⚫'}</div>
+                <div class="font-mono font-black text-lg ${loc.bits[i] ? 'text-amber-300' : 'text-slate-500'}">${loc.bits[i]}</div>
+                <div class="text-xs text-slate-400 mt-0.5">代表 ${w}</div>
+              </button>`).join('')}
+          </div>
+          <div class="inline-flex items-center gap-3 px-5 py-2.5 rounded-xl bg-space-950 border ${hit ? 'border-emerald-400' : 'border-slate-700'}">
+            <span class="text-sm text-slate-300">目前拼出的十進位數字：</span>
+            <span class="text-2xl font-mono font-black ${hit ? 'text-emerald-400' : 'text-cyan-300'}">${total}</span>
+            ${hit ? '<span class="text-xs font-bold text-emerald-400">🎉 拼出 13 成功！</span>' : ''}
+          </div>
+        </div>`;
+    }
+
+    /* --- 互動元件 4：魔法變數盒 --- */
+    function renderVarBox() {
+      return `
+        <div class="bg-space-800 border border-slate-700 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-indigo-500/30 to-cyan-500/20 border-2 border-cyan-400 flex flex-col items-center justify-center shadow-lg">
+              <div class="text-[11px] font-mono text-cyan-300 bg-space-950 px-2 py-0.5 rounded mb-1">coin</div>
+              <div class="text-2xl font-mono font-black text-white">${loc.varVal}</div>
+            </div>
+            <div>
+              <div class="text-sm font-black text-white">📦 貼著「coin」標籤的魔法盒</div>
+              <div class="text-xs text-slate-400 mt-1 font-mono">let coin = ${loc.varVal};</div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="loc.varVal += 50; render();" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">撿到金幣 (+50)</button>
+            <button onclick="loc.varVal = Math.max(0, loc.varVal - 30); render();" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">買藥水 (-30)</button>
+          </div>
+        </div>`;
+    }
+
+    /* --- 互動元件 5：if / else 決策滑桿 --- */
+    function renderIfSim() {
+      const ok = loc.ifHp >= 50;
+      return `
+        <div class="bg-space-800 border border-slate-700 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-black text-cyan-300">🎚️ 拖動滑桿調整體力值（hp）</span>
+            <span class="font-mono font-black text-lg text-white">hp = ${loc.ifHp}</span>
+          </div>
+          <input type="range" min="0" max="100" value="${loc.ifHp}" oninput="loc.ifHp=Number(this.value); render();" class="w-full accent-cyan-400 mb-5 cursor-pointer" />
+          <div class="font-mono text-xs sm:text-sm space-y-2 bg-space-950 p-4 rounded-xl border border-slate-700">
+            <div class="p-2 rounded-lg transition ${ok ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-200' : 'text-slate-500'}">
+              if (hp >= 50) { <span class="text-xs ml-2">${ok ? '✅ 條件成立，執行這裡！' : ''}</span><br/>
+              &nbsp;&nbsp;console.log("體力充沛，繼續冒險！");<br/>
+              }
+            </div>
+            <div class="p-2 rounded-lg transition ${!ok ? 'bg-amber-500/20 border border-amber-400 text-amber-200' : 'text-slate-500'}">
+              else { <span class="text-xs ml-2">${!ok ? '✅ 條件不成立，改走這裡！' : ''}</span><br/>
+              &nbsp;&nbsp;console.log("體力不足，快喝藥水！");<br/>
+              }
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* --- 互動元件 6：迴圈步進器 --- */
+    function renderLoopSim() {
+      return `
+        <div class="bg-space-800 border border-slate-700 rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="text-sm font-black text-cyan-300">⏯️ for 迴圈單步視覺化</div>
+            <div class="flex gap-2">
+              <button onclick="stepLoopSim()" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white">▶ 單步執行</button>
+              <button onclick="loc.loopStep=0; loc.loopLogs=[]; render();" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">🔄 重置</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-space-950 border border-slate-700 font-mono text-xs sm:text-sm">
+              <div class="text-slate-400 mb-2">// 目前計數器 i = <strong class="text-amber-300">${loc.loopStep === 0 ? '尚未開始' : loc.loopStep}</strong></div>
+              <div class="text-cyan-300">for (let i = 1; i &lt;= 5; i++) {</div>
+              <div class="pl-4 text-emerald-300">console.log("第 " + i + " 擊！");</div>
+              <div class="text-cyan-300">}</div>
+            </div>
+            <div class="p-4 rounded-xl bg-black/70 border border-slate-700 font-mono text-xs text-emerald-400 min-h-[110px]">
+              <div class="text-slate-500 mb-1">Console 終端機輸出：</div>
+              ${loc.loopLogs.length === 0 ? '<div class="text-slate-600">點擊「單步執行」觀察輸出...</div>' : loc.loopLogs.map(x => `<div>&gt; ${x}</div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+    function stepLoopSim() {
+      if (loc.loopStep < 5) {
+        loc.loopStep += 1;
+        loc.loopLogs.push(`第 ${loc.loopStep} 擊！`);
+        render();
+      } else {
+        showToast('迴圈已完成 5 次執行囉！可以按重置再玩一次。', 'info');
+      }
+    }
+
+    /* --- 概念微課小測驗 --- */
+    function renderMiniQuiz(l) {
+      const mq = l.miniQuiz;
+      return `
+        <div class="bg-space-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6">
+          <div class="text-xs font-bold text-amber-400 mb-1">🎯 隨堂小挑戰（答對即可通關）</div>
+          <div class="font-bold text-white text-base mb-4">${mq.q}</div>
+          <div class="space-y-2.5 mb-4">
+            ${mq.options.map(o => {
+              const sel = loc.miniPicked === o.id;
+              let cls = 'bg-space-900 border-slate-700 hover:border-cyan-400';
+              if (loc.miniDone && o.id === mq.answer) cls = 'bg-emerald-500/20 border-emerald-400';
+              else if (sel) cls = 'bg-cyan-500/20 border-cyan-400';
+              return `<button onclick="loc.miniPicked='${o.id}'; render();" class="w-full p-3.5 rounded-xl border-2 text-left text-sm text-slate-200 transition ${cls}">${o.text}</button>`;
+            }).join('')}
+          </div>
+          ${loc.miniDone ? `<div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-sm text-emerald-200">✅ ${mq.explain}</div>`
+            : `<button onclick="checkMiniQuiz('${l.id}')" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-sm font-bold text-white transition">確認答案</button>`}
+        </div>`;
+    }
+    function checkMiniQuiz(lessonId) {
+      const { l } = findLesson(lessonId);
+      if (!loc.miniPicked) return showToast('請先選擇一個選項！', 'info');
+      if (loc.miniPicked === l.miniQuiz.answer) {
+        loc.miniDone = true;
+        completeLesson(l.id, l.xp);
+        render();
+      } else {
+        showToast('再想一下喔！可以重玩一下上面的互動小工具～', 'error');
+      }
+    }
+
+    /* --- 互動填空引擎 (Fill-in-the-Blank) --- */
+    function renderFillBlank(l) {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-space-800 border border-slate-700 rounded-2xl p-5">
+            <div class="text-xs font-bold text-cyan-400 mb-1">🎯 任務目標</div>
+            <p class="text-sm text-slate-200 mb-4">${l.goal}</p>
+            <div class="p-4 rounded-xl bg-space-950 border border-slate-700 font-mono text-sm leading-8 text-slate-200 whitespace-pre-wrap">${l.parts.map(p => p.t === 'text'
+              ? escapeHtml(p.v)
+              : `<input id="fb_${p.id}" type="text" placeholder="${p.ph}" class="${p.w} px-2 py-0.5 mx-0.5 rounded-lg bg-slate-800 border border-cyan-400/60 text-cyan-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400" />`
+            ).join('')}</div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button onclick="runFillBlank('${l.id}')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-black text-white shadow-lg transition">▶ 執行並檢查</button>
+              <button onclick="nextHint('${l.id}')" class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-bold text-amber-300 transition">💡 溫柔提示 (${loc.hintLvl}/3)</button>
+            </div>
+            ${renderHintBox(l)}
+          </div>
+          <div class="bg-black/75 border border-slate-700 rounded-2xl p-5 font-mono text-sm flex flex-col">
+            <div class="text-xs text-slate-400 mb-2 border-b border-slate-800 pb-2">🖥️ 模擬終端機（Console）</div>
+            <div id="fb-console" class="text-emerald-400 space-y-1 flex-1"><span class="text-slate-600">填完空格後按下「執行並檢查」...</span></div>
+          </div>
+        </div>`;
+    }
+    function runFillBlank(lessonId) {
+      const { l } = findLesson(lessonId);
+      const code = l.parts.map(p => p.t === 'text' ? p.v : (document.getElementById(`fb_${p.id}`)?.value.trim() || '')).join('');
+      const res = executeSafeJS(code);
+      const outEl = document.getElementById('fb-console');
+      if (res.error) {
+        outEl.innerHTML = `<div class="text-rose-400">❌ 錯誤：${escapeHtml(res.error)}</div><div class="text-amber-300 text-xs mt-2 font-sans">💡 除錯小提示：${translateJsError(res.error)}</div>`;
+        return;
+      }
+      const match = JSON.stringify(res.logs) === JSON.stringify(l.expected);
+      outEl.innerHTML = res.logs.map(x => `<div>&gt; ${escapeHtml(x)}</div>`).join('') +
+        `<div class="mt-3 pt-2 border-t border-slate-800 font-sans text-xs font-bold ${match ? 'text-emerald-300' : 'text-amber-300'}">${match ? '✅ 輸出完全正確！任務通關！' : `❌ 預期輸出：${l.expected.join(', ')}，請再檢查一下空格內容喔！`}</div>`;
+      if (match) completeLesson(l.id, l.xp);
+    }
+
+    /* --- 程式碼拼圖引擎 (Parsons Problem) --- */
+    function renderParsons(l) {
+      const shuffled = [...l.blocks].reverse();
+      const avail = shuffled.filter(b => !loc.parsonsPicked.includes(b.id));
+      return `
+        <div class="bg-space-800 border border-slate-700 rounded-2xl p-5">
+          <div class="text-xs font-bold text-cyan-400 mb-1">🧩 任務目標</div>
+          <p class="text-sm text-slate-200 mb-4">${l.goal}</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-space-950 border border-slate-700 min-h-[160px]">
+              <div class="text-xs font-bold text-emerald-400 mb-2">你的程式碼順序（點擊可移除）：</div>
+              ${loc.parsonsPicked.length === 0 ? '<div class="text-xs text-slate-500 py-6 text-center">請點擊右側積木依序放入...</div>' : `
+                <div class="space-y-2">
+                  ${loc.parsonsPicked.map((id, i) => {
+                    const b = l.blocks.find(x => x.id === id);
+                    return `<button onclick="loc.parsonsPicked=loc.parsonsPicked.filter(x=>x!=='${id}'); render();" class="w-full p-2.5 rounded-lg bg-indigo-500/20 border border-indigo-400/60 font-mono text-xs text-left text-white hover:bg-rose-500/20 transition"><span class="text-cyan-300 mr-2">${i + 1}.</span>${escapeHtml(b.code)}</button>`;
+                  }).join('')}
+                </div>`}
+            </div>
+            <div class="p-4 rounded-xl bg-space-900 border border-slate-700">
+              <div class="text-xs font-bold text-slate-400 mb-2">待選程式碼積木（點擊加入）：</div>
+              <div class="space-y-2">
+                ${avail.map(b => `<button onclick="loc.parsonsPicked.push('${b.id}'); render();" class="w-full p-2.5 rounded-lg bg-space-950 border border-slate-700 hover:border-cyan-400 font-mono text-xs text-left text-cyan-200 transition">${escapeHtml(b.code)}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button onclick="checkParsons('${l.id}')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-black text-white transition">▶ 執行並檢查順序</button>
+            <button onclick="nextHint('${l.id}')" class="px-4 py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-xs font-bold text-amber-300 transition">💡 溫柔提示 (${loc.hintLvl}/3)</button>
+          </div>
+          ${renderHintBox(l)}
+        </div>`;
+    }
+    function checkParsons(lessonId) {
+      const { l } = findLesson(lessonId);
+      if (loc.parsonsPicked.length < l.blocks.length) return showToast('請把所有積木都放進順序區！', 'info');
+      if (JSON.stringify(loc.parsonsPicked) === JSON.stringify(l.correctOrder)) {
+        completeLesson(l.id, l.xp);
+        render();
+      } else {
+        showToast('順序不太對喔！想想哪一句應該先執行？', 'error');
+      }
+    }
+
+    /* --- 內建程式碼沙盒 ＋ 自動批改引擎 --- */
+    function renderSandbox(l) {
+      const code = state.savedCode[l.id] ?? l.starterCode;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- 左側編輯器 -->
+          <div class="bg-space-800 border border-slate-700 rounded-2xl p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-cyan-400">🎯 實作目標</span>
+              <button onclick="resetSandboxCode('${l.id}')" class="text-xs text-slate-400 hover:text-white underline">重設程式碼</button>
+            </div>
+            <p class="text-sm text-slate-200 whitespace-pre-line mb-4">${l.goal}</p>
+            <textarea id="sandbox-editor" rows="9" spellcheck="false" class="code-area w-full p-4 rounded-xl bg-space-950 border border-slate-700 focus:border-cyan-400 focus:outline-none font-mono text-sm text-cyan-100 resize-y">${escapeHtml(code)}</textarea>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button onclick="runSandbox('${l.id}')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-sm font-black text-white shadow-lg transition">▶ 執行並檢查</button>
+              <button onclick="nextHint('${l.id}')" class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-bold text-amber-300 transition">💡 溫柔提示 (${loc.hintLvl}/3)</button>
+              ${loc.hintLvl >= 3 ? `<button onclick="applySolution('${l.id}')" class="px-3.5 py-2.5 rounded-xl bg-indigo-500/20 border border-indigo-400/40 text-xs font-bold text-indigo-300">套用參考解答</button>` : ''}
+            </div>
+            ${renderHintBox(l)}
+          </div>
+
+          <!-- 右側終端機與自動測試清單 -->
+          <div class="bg-space-900 border border-slate-700 rounded-2xl p-5 flex flex-col gap-4">
+            <div>
+              <div class="text-xs font-bold text-slate-400 mb-2">🖥️ 模擬終端機（Console）</div>
+              <div id="sb-console" class="p-4 rounded-xl bg-black/80 border border-slate-800 font-mono text-xs sm:text-sm text-emerald-400 min-h-[110px] space-y-1">
+                <span class="text-slate-600">按下「執行並檢查」查看程式輸出...</span>
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-slate-400 mb-2">🧪 自動化測試檢查清單</div>
+              <div id="sb-tests" class="space-y-2">
+                ${l.tests.map(t => `<div class="p-3 rounded-xl bg-space-950 border border-slate-800 text-xs text-slate-400">⬜ ${t.name}</div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function executeSafeJS(code) {
+      const logs = [];
+      const mockConsole = { log: (...args) => logs.push(args.map(a => String(a)).join(' ')) };
+      try {
+        const fn = new Function('console', `"use strict";\n${code}`);
+        fn(mockConsole);
+        return { logs, error: null };
+      } catch (err) {
+        return { logs, error: err };
+      }
+    }
+
+    function runSandbox(lessonId) {
+      const { l } = findLesson(lessonId);
+      const userCode = document.getElementById('sandbox-editor').value;
+      state.savedCode[l.id] = userCode;
+      saveState();
+
+      const consoleEl = document.getElementById('sb-console');
+      const testsEl = document.getElementById('sb-tests');
+      let allPass = true;
+      let firstLogs = [];
+      let firstErr = null;
+
+      const resultsHtml = l.tests.map((t, idx) => {
+        const fullCode = `${t.setup}\n${userCode}`;
+        const res = executeSafeJS(fullCode);
+        if (idx === 0) { firstLogs = res.logs; firstErr = res.error; }
+        const ok = !res.error && JSON.stringify(res.logs) === JSON.stringify(t.expected);
+        if (!ok) allPass = false;
+        return `<div class="p-3 rounded-xl border text-xs ${ok ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'bg-rose-500/15 border-rose-500/40 text-rose-200'}">
+          <div class="font-bold">${ok ? '✅' : '❌'} ${t.name}</div>
+          ${!ok && !res.error ? `<div class="mt-1 font-mono text-[11px] text-slate-300">實際輸出：[${res.logs.join(', ')}] ／ 預期：[${t.expected.join(', ')}]</div>` : ''}
+        </div>`;
+      }).join('');
+
+      testsEl.innerHTML = resultsHtml;
+
+      if (firstErr) {
+        consoleEl.innerHTML = `<div class="text-rose-400">❌ 語法／執行錯誤：${escapeHtml(firstErr.message)}</div>
+          <div class="mt-2 p-2.5 rounded-lg bg-amber-500/15 border border-amber-400/30 font-sans text-xs text-amber-200">💡 友善中文提示：${translateJsError(firstErr)}</div>`;
+      } else {
+        consoleEl.innerHTML = firstLogs.length
+          ? firstLogs.map(x => `<div>&gt; ${escapeHtml(x)}</div>`).join('')
+          : '<div class="text-slate-500">（程式已執行，但沒有印出任何文字）</div>';
+      }
+
+      if (allPass) {
+        completeLesson(l.id, l.xp);
+        showToast('🏆 全部測試通過！太厲害了！', 'success');
+      }
+    }
+
+    function resetSandboxCode(lessonId) {
+      const { l } = findLesson(lessonId);
+      delete state.savedCode[l.id];
+      saveState();
+      render();
+    }
+
+    function applySolution(lessonId) {
+      const { l } = findLesson(lessonId);
+      state.savedCode[l.id] = l.solutionCode;
+      saveState();
+      render();
+      showToast('已套用參考解答，按下「執行並檢查」試試看！', 'info');
+    }
+
+    function nextHint(lessonId) {
+      if (loc.hintLvl < 3) loc.hintLvl += 1;
+      render();
+    }
+
+    function renderHintBox(l) {
+      if (!l.hints || loc.hintLvl === 0) return '';
+      const labels = ['提示 1：觀念方向', '提示 2：程式骨架', '提示 3：參考解答'];
+      return `
+        <div class="mt-4 space-y-2">
+          ${l.hints.slice(0, loc.hintLvl).map((h, i) => `
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 animate-pop">
+              <strong class="block mb-0.5 text-amber-300">💡 ${labels[i]}</strong>
+              <span class="whitespace-pre-line">${escapeHtml(h)}</span>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    // 初始化啟動應用程式
+    window.addEventListener('DOMContentLoaded', () => render());
+  </script>
+</body>
+</html>
